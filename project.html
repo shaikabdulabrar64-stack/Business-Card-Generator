@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Digital Business Card Generator</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #e8eef5;
+            margin: 0;
+            text-align: center;
+        }
+
+        header {
+            background: #243b55;
+            color: white;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            width: 85%;
+            max-width: 600px;
+            margin: 25px auto;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px #bbb;
+        }
+
+        input, select {
+            width: 90%;
+            padding: 10px;
+            margin: 8px;
+            border: 1px solid #aaa;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 10px 18px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            background: #243b55;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #456b91;
+        }
+
+        .card {
+            background: #f4f7fb;
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin: 12px;
+            border-radius: 10px;
+            text-align: left;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .status {
+            color: green;
+            font-weight: bold;
+        }
+
+        @media(max-width:600px) {
+            .container {
+                width: 90%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Digital Business Card Generator</h1>
+    <p>Create and Manage Your Digital Cards</p>
+</header>
+
+<!-- LOGIN SECTION -->
+
+<div class="container" id="login">
+    <h2>Login</h2>
+
+    <input type="email" id="loginEmail" placeholder="Enter Email">
+    <input type="password" id="loginPassword"
+           placeholder="Enter Password">
+
+    <button onclick="loginUser()">Login</button>
+
+    <p>New user? <a href="#" onclick="showRegister()">Register</a></p>
+
+    <p>Demo admin: admin@demo.com / admin123</p>
+</div>
+
+<!-- REGISTER SECTION -->
+
+<div class="container hidden" id="register">
+    <h2>Register</h2>
+
+    <input type="text" id="regName" placeholder="Full Name">
+    <input type="email" id="regEmail" placeholder="Email">
+    <input type="password" id="regPassword"
+           placeholder="Password">
+
+    <button onclick="registerUser()">Create Account</button>
+    <button onclick="showLogin()">Back to Login</button>
+</div>
+
+<!-- DASHBOARD -->
+
+<div class="container hidden" id="dashboard">
+
+    <h2>Dashboard</h2>
+
+    <h3 id="welcome"></h3>
+
+    <button onclick="showProfile()">My Profile</button>
+    <button onclick="showForm()">Create Business Card</button>
+    <button onclick="logout()">Logout</button>
+
+    <p id="adminInfo"></p>
+
+    <hr>
+
+    <h3>My Business Cards</h3>
+
+    <input type="text" id="search"
+           placeholder="Search cards..."
+           oninput="displayCards()">
+
+    <select id="filter" onchange="displayCards()">
+        <option value="All">All Cards</option>
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+    </select>
+
+    <div id="cardList"></div>
+
+</div>
+
+<!-- PROFILE SECTION -->
+
+<div class="container hidden" id="profile">
+    <h2>My Profile</h2>
+
+    <input type="text" id="profileName"
+           placeholder="Your Name">
+
+    <input type="email" id="profileEmail"
+           placeholder="Your Email">
+
+    <button onclick="updateProfile()">Update Profile</button>
+    <button onclick="backDashboard()">Back</button>
+</div>
+
+<!-- CARD FORM -->
+
+<div class="container hidden" id="cardForm">
+
+    <h2>Create Business Card</h2>
+
+    <input type="hidden" id="editId">
+
+    <input type="text" id="cardName"
+           placeholder="Full Name">
+
+    <input type="text" id="cardJob"
+           placeholder="Job Title">
+
+    <input type="text" id="cardCompany"
+           placeholder="Company Name">
+
+    <input type="email" id="cardEmail"
+           placeholder="Email">
+
+    <input type="tel" id="cardPhone"
+           placeholder="Phone Number">
+
+    <input type="text" id="cardAddress"
+           placeholder="Address">
+
+    <select id="cardStatus">
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+    </select>
+
+    <button onclick="saveCard()">Save Card</button>
+    <button onclick="backDashboard()">Cancel</button>
+
+</div>
+
+<script>
+
+let users = JSON.parse(localStorage.getItem("users")) || [];
+
+let cards = JSON.parse(localStorage.getItem("cards")) || [];
+
+let currentUser = null;
+
+// SAVE DATA
+
+function saveData() {
+    localStorage.setItem("users", JSON.stringify(users));
+    localStorage.setItem("cards", JSON.stringify(cards));
+}
+
+// SHOW SECTIONS
+
+function hideAll() {
+    document.querySelectorAll(".container").forEach(
+        box => box.classList.add("hidden")
+    );
+}
+
+function showLogin() {
+    hideAll();
+    document.getElementById("login").classList.remove("hidden");
+}
+
+function showRegister() {
+    hideAll();
+    document.getElementById("register").classList.remove("hidden");
+}
+
+// REGISTER
+
+function registerUser() {
+
+    let name = document.getElementById("regName").value.trim();
+    let email = document.getElementById("regEmail").value.trim();
+    let password = document.getElementById("regPassword").value;
+
+    if (!name || !email || !password) {
+        alert("Please fill all fields");
+        return;
+    }
+
+    if (users.some(user => user.email === email)) {
+        alert("Email already registered");
+        return;
+    }
+
+    users.push({name, email, password});
+    saveData();
+
+    alert("Registration successful!");
+    showLogin();
+}
+
+// LOGIN
+
+function loginUser() {
+
+    let email = document.getElementById("loginEmail").value.trim();
+    let password = document.getElementById("loginPassword").value;
+
+    if (email === "admin@demo.com" && password === "admin123") {
+        currentUser = {
+            name: "Admin",
+            email: email,
+            admin: true
+        };
+
+        showDashboard();
+        return;
+    }
+
+    let user = users.find(
+        u => u.email === email && u.password === password
+    );
+
+    if (user) {
+        currentUser = user;
+        showDashboard();
+    } else {
+        alert("Invalid email or password");
+    }
+}
+
+// DASHBOARD
+
+function showDashboard() {
+
+    hideAll();
+
+    document.getElementById("dashboard").classList.remove("hidden");
+
+    document.getElementById("welcome").innerText =
+        "Welcome, " + currentUser.name;
+
+    document.getElementById("adminInfo").innerText =
+        currentUser.admin ? "Admin Account" : "User Account";
+
+    displayCards();
+}
+
+// CREATE AND UPDATE CARD
+
+function showForm(id = null) {
+
+    hideAll();
+
+    document.getElementById("cardForm").classList.remove("hidden");
+
+    document.getElementById("editId").value = id || "";
+
+    if (id !== null) {
+
+        let card = cards.find(c => c.id === id);
+
+        document.getElementById("cardName").value = card.name;
+        document.getElementById("cardJob").value = card.job;
+        document.getElementById("cardCompany").value = card.company;
+        document.getElementById("cardEmail").value = card.email;
+        document.getElementById("cardPhone").value = card.phone;
+        document.getElementById("cardAddress").value = card.address;
+        document.getElementById("cardStatus").value = card.status;
+
+    } else {
+
+        document.querySelectorAll("#cardForm input").forEach(
+            input => input.value = ""
+        );
+
+        document.getElementById("cardStatus").value = "Active";
+    }
+}
+
+// SAVE CARD
+
+function saveCard() {
+
+    let name = document.getElementById("cardName").value.trim();
+    let job = document.getElementById("cardJob").value.trim();
+    let company = document.getElementById("cardCompany").value.trim();
+    let email = document.getElementById("cardEmail").value.trim();
+    let phone = document.getElementById("cardPhone").value.trim();
+    let address = document.getElementById("cardAddress").value.trim();
+    let status = document.getElementById("cardStatus").value;
+
+    if (!name || !job || !company || !email || !phone) {
+        alert("Please fill all required fields");
+        return;
+    }
+
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+        alert("Enter a valid email");
+        return;
+    }
+
+    let id = document.getElementById("editId").value;
+
+    if (id) {
+
+        let card = cards.find(c => c.id == id);
+
+        if (card && (currentUser.admin || card.owner === currentUser.email)) {
+            Object.assign(card, {
+                name, job, company, email, phone, address, status
+            });
+        }
+
+    } else {
+
+        cards.push({
+            id: Date.now(),
+            owner: currentUser.email,
+            name, job, company, email, phone, address, status
+        });
+    }
+
+    saveData();
+
+    alert("Business card saved successfully!");
+
+    showDashboard();
+}
+
+// DISPLAY CARDS
+
+function displayCards() {
+
+    let list = document.getElementById("cardList");
+
+    let search = document.getElementById("search").value.toLowerCase();
+
+    let filter = document.getElementById("filter").value;
+
+    let visibleCards = cards.filter(card => {
+
+        let ownerMatch = currentUser.admin ||
+                         card.owner === currentUser.email;
+
+        let searchMatch =
+            (card.name + card.company + card.job)
+            .toLowerCase().includes(search);
+
+        let statusMatch =
+            filter === "All" || card.status === filter;
+
+        return ownerMatch && searchMatch && statusMatch;
+    });
+
+    list.innerHTML = "";
+
+    visibleCards.forEach(card => {
+
+        list.innerHTML += `
+            <div class="card">
+                <h3>${escapeHTML(card.name)}</h3>
+                <p>${escapeHTML(card.job)}</p>
+                <p>Company: ${escapeHTML(card.company)}</p>
+                <p>Email: ${escapeHTML(card.email)}</p>
+                <p>Phone: ${escapeHTML(card.phone)}</p>
+                <p>Address: ${escapeHTML(card.address)}</p>
+                <p class="status">${escapeHTML(card.status)}</p>
+
+                <button onclick="showForm(${card.id})">Edit</button>
+
+                <button onclick="deleteCard(${card.id})">
+                    Delete
+                </button>
+            </div>
+        `;
+    });
+
+    if (visibleCards.length === 0) {
+        list.innerHTML = "<p>No business cards found.</p>";
+    }
+}
+
+// ESCAPE USER INPUT
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+// DELETE CARD
+
+function deleteCard(id) {
+
+    let card = cards.find(c => c.id === id);
+
+    if (!card) return;
+
+    if (!currentUser.admin && card.owner !== currentUser.email) {
+        alert("You cannot delete this card");
+        return;
+    }
+
+    if (confirm("Are you sure you want to delete this card?")) {
+
+        cards = cards.filter(c => c.id !== id);
+
+        saveData();
+        displayCards();
+    }
+}
+
+// PROFILE
+
+function showProfile() {
+
+    hideAll();
+
+    document.getElementById("profile").classList.remove("hidden");
+
+    document.getElementById("profileName").value = currentUser.name;
+    document.getElementById("profileEmail").value = currentUser.email;
+}
+
+function updateProfile() {
+
+    let name = document.getElementById("profileName").value.trim();
+    let email = document.getElementById("profileEmail").value.trim();
+
+    if (!name || !email) {
+        alert("Please fill all fields");
+        return;
+    }
+
+    if (!currentUser.admin && users.some(
+        u => u.email === email && u.email !== currentUser.email
+    )) {
+        alert("Email already in use");
+        return;
+    }
+
+    if (!currentUser.admin) {
+
+        let user = users.find(u => u.email === currentUser.email);
+
+        user.name = name;
+        user.email = email;
+
+        cards.forEach(card => {
+            if (card.owner === currentUser.email) {
+                card.owner = email;
+            }
+        });
+
+        saveData();
+    }
+
+    currentUser.name = name;
+    currentUser.email = email;
+
+    alert("Profile updated!");
+
+    showDashboard();
+}
+
+// NAVIGATION
+
+function backDashboard() {
+    showDashboard();
+}
+
+// LOGOUT
+
+function logout() {
+    currentUser = null;
+    showLogin();
+}
+
+</script>
+
+</body>
+</html>
